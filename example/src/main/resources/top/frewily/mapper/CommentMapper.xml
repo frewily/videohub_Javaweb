@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="top.frewily.mapper.CommentMapper">
+    <insert id="insertComment">
+        INSERT INTO comments (video_id, user_id, content, parent_id, reply_to_user_id, created_at, updated_at)
+        VALUES (#{videoId}, #{userId}, #{content}, #{parentId}, #{replyToUserId}, NOW(), NOW())
+    </insert>
+    <update id="deleteComment">
+        UPDATE comments SET status = 0 WHERE id = #{id}
+    </update>
+
+    <update id="incrementLikeCount">
+        UPDATE comments SET like_count = like_count + 1 WHERE id = #{commentId}
+    </update>
+    <update id="decrementLikeCount">
+        UPDATE comments SET like_count = like_count - 1 WHERE id = #{commentId}
+    </update>
+    <update id="superDeleteComment">
+        UPDATE comments SET status = 0 WHERE id = #{commentId}
+    </update>
+
+
+    <resultMap id="CommentResultMap" type="top.frewily.pojo.CommentVO">
+        <id property="id" column="id"/>
+        <result property="videoId" column="video_id"/>
+        <result property="content" column="content"/>
+        <result property="likeCount" column="like_count"/>
+        <result property="createdAt" column="created_at"/>
+        <association property="user" javaType="top.frewily.pojo.User">
+            <id property="id" column="user_id"/>
+            <result property="username" column="user_username"/>
+            <result property="avatar" column="user_avatar"/>
+        </association>
+    <!--MyBatis 在自动映射时，只能将数据库字段直接映射到目标对象的顶层属性。当遇到嵌套对象（如 CommentVO 中的 user 属性）时，它无法自动识别和处理这种层级关系。-->
+    <!--具体来说：-->
+    <!--数据库返回的字段是扁平化的：user_id, user_username, user_avatar-->
+    <!--Java 对象结构是嵌套的：CommentVO.user.id, CommentVO.user.username, CommentVO.user.avatar-->
+    <!--MyBatis 无法自动建立这两者之间的映射关系-->
+    <!--而通过定义 <resultMap> 并使用 <association> 标签，我们显式地告诉 MyBatis 如何处理嵌套对象的映射，从而解决了这个问题。这是处理一对一级联查询的标准做法。-->
+
+
+    <!--<association> 和 <collection> 是 MyBatis 中用于处理对象关联映射的两个重要标签，它们的主要区别在于处理的关联类型不同：-->
+    <!--<association> 用于处理 "一对一" 的关联关系：-->
+    <!--适用于一个对象包含另一个单一对象的情况-->
+    <!--在您的评论示例中，一条 CommentVO 对应一个 User（发表评论的用户）-->
+    <!--使用 javaType 指定关联对象的Java类型-->
+    <!--<collection> 用于处理 "一对多" 的关联关系：-->
+    <!--适用于一个对象包含多个子对象的情况-->
+    <!--在员工示例中，一个 Emp 对象包含多个 EmpExpr 工作经历-->
+    <!--使用 ofType（或 componentType）指定集合中元素的类型-->
+    <!--简单来说：-->
+    <!--用 <association> 当你要映射单个对象（如：评论→用户）-->
+    <!--用 <collection> 当你要映射对象列表（如：员工→[工作经历1, 工作经历2]）-->
+    </resultMap>
+
+    <select id="selectByVideoId" resultMap="CommentResultMap">
+        SELECT c.*, u.id as user_id, u.username as user_username, u.avatar as user_avatar
+            FROM comments c
+            LEFT JOIN users u ON c.user_id = u.id
+            WHERE c.video_id = #{videoId} AND c.parent_id IS NULL AND c.status = 1
+            ORDER BY
+                <if test="sortBy == 'latest'">
+                    updated_at DESC
+                </if>
+                <if test="sortBy == 'hot'">
+                    like_count DESC
+                </if>
+    </select>
+    <select id="selectReplies" resultMap="CommentResultMap">
+        SELECT c.*, u.id as user_id, u.username as user_username, u.avatar as user_avatar
+        FROM comments c
+                 LEFT JOIN users u ON c.user_id = u.id
+        WHERE c.parent_id = #{commentId}
+          AND c.status = 1
+        ORDER BY c.created_at ASC
+    </select>
+    <select id="countByVideoId" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM comments
+        WHERE video_id = #{videoId} AND status = 1
+    </select>
+    <select id="selectById" resultType="top.frewily.pojo.CommentVO">
+        SELECT c.*, u.id as user_id, u.username as user_username, u.avatar as user_avatar,
+            ru.username as reply_to_username
+            FROM comments c
+            LEFT JOIN users u ON c.user_id = u.id
+            LEFT JOIN users ru ON c.reply_to_user_id = ru.id
+            WHERE c.id = #{id}
+    </select>
+    <select id="countLikes" resultType="java.lang.Object">
+        SELECT COUNT(*)
+        FROM comment_likes
+        WHERE comment_id = #{commentId}
+    </select>
+    <select id="count" resultType="java.lang.Object">
+        SELECT COUNT(*) FROM comments
+    </select>
+    <select id="selectAllComments" resultType="top.frewily.pojo.Comment">
+        SELECT c.*, u.username, u.avatar, v.title as video_title
+        FROM comments c
+        LEFT JOIN users u ON c.user_id = u.id
+        LEFT JOIN video v ON c.video_id = v.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND c.content LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+        </where>
+        ORDER BY c.created_at DESC
+    </select>
+</mapper>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="top.frewily.mapper.FavoriteMapper">
+    <insert id="addFavorite">
+        INSERT INTO favorites (user_id, video_id, created_at) VALUES (#{userId}, #{videoId}, FROM_UNIXTIME(#{favoriteTime}/1000))
+--             在 FavoriteMapper.xml 中使用 MySQL 的 FROM_UNIXTIME() 函数，将毫秒级时间戳转换为 DATETIME 格式
+    </insert>
+    <delete id="deleteFavorite">
+        DELETE FROM favorites WHERE user_id = #{userId} AND video_id = #{videoId}
+    </delete>
+
+    <select id="getFavoriteVideos" resultType="top.frewily.pojo.Video">
+        SELECT v.*, u.id as author_id, u.username as author_username, u.avatar as author_avatar
+        FROM video v
+                 LEFT JOIN users u ON v.author_id = u.id
+        WHERE v.id IN (
+            SELECT video_id
+            FROM favorites
+            WHERE user_id = #{userId}
+        )
+        ORDER BY v.create_at DESC
+    </select>
+    <select id="isFavorite" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM favorites
+        WHERE user_id = #{userId} AND video_id = #{videoId}
+    </select>
+    <select id="countfavorites" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM favorites
+        WHERE video_id = #{videoId}
+    </select>
+
+</mapper>

@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="top.frewily.mapper.VideoMapper">
+    <insert id="addVideo" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO video
+            (title, description, video_url, cover, duration, category, tags, author_id, status)
+        VALUES (#{title}, #{description}, #{videoUrl}, #{cover}, #{duration}, #{category}, #{tags}, #{authorId}, #{status})
+    </insert>
+
+    <update id="updateVideo">
+        UPDATE video
+        <set>
+            <if test="title != null">
+                title = #{title},
+            </if>
+            <if test="description != null">
+                description = #{description},
+            </if>
+            <if test="videoUrl != null">
+                video_url = #{videoUrl},
+            </if>
+            <if test="cover != null">
+                cover = #{cover},
+            </if>
+            <if test="duration != null">
+                duration = #{duration},
+            </if>
+            <if test="category != null">
+                category = #{category},
+            </if>
+            <if test="tags != null">
+                tags = #{tags},
+            </if>
+            <if test="status != null">
+                status = #{status},
+            </if>
+        </set>
+        WHERE id = #{id}
+    </update>
+    <update id="incrementLikeCount">
+        UPDATE video
+        SET like_count = like_count + 1
+        WHERE id = #{videoId}
+
+    </update>
+    <update id="decrementLikeCount">
+        UPDATE video
+        SET like_count = like_count - 1
+        WHERE id = #{videoId}
+    </update>
+    <update id="incrementFavoriteCount">
+        UPDATE video
+        SET favorite_count = favorite_count + 1
+        WHERE id = #{videoId}
+    </update>
+    <update id="decrementFavoriteCount">
+        UPDATE video
+        SET favorite_count = favorite_count - 1
+        WHERE id = #{videoId}
+    </update>
+    <update id="incrementViewCount">
+        UPDATE video
+        SET view_count = view_count + 1
+        WHERE id = #{videoId}
+    </update>
+    <update id="incrementCommentCount">
+        UPDATE video
+        SET comment_count = comment_count + 1
+        WHERE id = #{videoId}
+    </update>
+    <update id="superUpdateVideo">
+        UPDATE video
+        SET
+            <foreach item="item" index="index" collection="updates" separator=",">
+                <if test="item.value != null">
+                    ${index} = #{item.value}
+                </if>
+            </foreach>
+        WHERE id = #{videoId}
+    </update>
+    <delete id="deleteVideo">
+        DELETE FROM video
+        WHERE id = #{videoId}
+    </delete>
+    <delete id="superDeleteVideo">
+        DELETE FROM video
+        WHERE id = #{videoId}
+    </delete>
+
+    <resultMap id="VideoWithAuthorResultMap" type="top.frewily.pojo.Video">
+        <id property="id" column="id"/>
+        <result property="title" column="title"/>
+        <result property="description" column="description"/>
+        <result property="videoUrl" column="video_url"/>
+        <result property="cover" column="cover"/>
+        <result property="duration" column="duration"/>
+        <result property="category" column="category"/>
+        <result property="tags" column="tags"/>
+        <result property="viewCount" column="view_count"/>
+        <result property="likeCount" column="like_count"/>
+        <result property="favoriteCount" column="favorite_count"/>
+        <result property="commentCount" column="comment_count"/>
+        <result property="authorId" column="author_id"/>
+        <result property="createAt" column="create_at"/>
+        <result property="status" column="status"/>
+        <association property="author" javaType="top.frewily.pojo.Author">
+            <id property="id" column="author_id"/>
+            <result property="username" column="author_username"/>
+            <result property="avatar" column="author_avatar"/>
+        </association>
+    </resultMap>
+
+    <select id="getMyVideos" resultMap="VideoWithAuthorResultMap">
+        SELECT v.*, u.id as author_id, u.username as author_username, u.avatar as author_avatar
+        FROM video v
+        LEFT JOIN users u ON v.author_id = u.id
+        WHERE v.author_id = #{authorId}
+        <if test="status != null and status != ''">
+            AND v.status = #{status}
+        </if>
+        ORDER BY
+            CASE
+                WHEN #{sortBy} = 'latest' THEN v.create_at
+                WHEN #{sortBy} = 'views' THEN v.view_count
+                WHEN #{sortBy} = 'likes' THEN v.like_count
+            END DESC
+    </select>
+
+
+    <select id="list" resultType="top.frewily.pojo.Video">
+        SELECT v.*, u.id as author_id, u.username as author_username, u.avatar as author_avatar
+        FROM video v
+        LEFT JOIN users u ON v.author_id = u.id
+        ORDER BY
+            CASE
+                WHEN #{sortBy} = 'latest' THEN v.create_at
+                WHEN #{sortBy} = 'views' THEN v.view_count
+                WHEN #{sortBy} = 'likes' THEN v.like_count
+            END DESC
+    </select>
+
+    <select id="getById" resultMap="VideoWithAuthorResultMap">
+        SELECT v.*, u.id as author_id, u.username as author_username, u.avatar as author_avatar
+        FROM video v
+        LEFT JOIN users u ON v.author_id = u.id
+        WHERE v.id = #{videoId}
+    </select>
+    <select id="getVideos" resultType="top.frewily.pojo.Video">
+        SELECT v.*, u.id as author_id, u.username as author_username, u.avatar as author_avatar
+        FROM video v
+        LEFT JOIN users u ON v.author_id = u.id
+        <where>
+            <if test="authorId != null">
+                v.author_id = #{authorId}
+            </if>
+            <if test="status != null and status != ''">
+                AND v.status = #{status}
+            </if>
+            <if test="category != null and category != ''">
+                AND v.category = #{category}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND v.title LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+        </where>
+        <if test="sortBy != null and sortBy != ''">
+            <choose>
+                <when test="sortBy == 'relevance'">
+                    ORDER BY v.create_at DESC
+                </when>
+                <when test="sortBy == 'views'">
+                    ORDER BY v.view_count DESC
+                </when>
+                <when test="sortBy == 'likes'">
+                    ORDER BY v.like_count DESC
+                </when>
+                <otherwise>
+                    ORDER BY v.create_at DESC
+                </otherwise>
+            </choose>
+        </if>
+    </select>
+
+    <select id="selectByViewCount" resultType="top.frewily.pojo.Video">
+        SELECT v.*, u.id as author_id, u.username as author_username, u.avatar as author_avatar
+        FROM video v
+        LEFT JOIN users u ON v.author_id = u.id
+        WHERE v.status = 'published'
+        ORDER BY v.view_count DESC
+    </select>
+    <select id="countRecommendVideos" resultType="java.lang.Integer">
+        SELECT count(*)
+        FROM video v
+                 LEFT JOIN users u ON v.author_id = u.id
+        WHERE v.status = 'published'
+    </select>
+    <select id="countLikes" resultType="java.lang.Integer">
+        SELECT like_count
+        FROM video
+        WHERE id = #{videoId}
+    </select>
+    <select id="countViewCount" resultType="java.lang.Integer">
+        SELECT view_count
+        FROM video
+        WHERE id = #{videoId}
+    </select>
+    <select id="count" resultType="java.lang.Object">
+        SELECT count(*)
+        FROM video
+        WHERE status = 'published'
+    </select>
+    <select id="sumViewCount" resultType="java.lang.Object">
+        SELECT sum(view_count)
+        FROM video
+        WHERE status = 'published'
+    </select>
+    <select id="countByStatus" resultType="java.lang.Object">
+        SELECT count(*)
+        FROM video
+        WHERE status = #{reviewing}
+    </select>
+    <select id="getRecentVideos" resultType="top.frewily.pojo.Video">
+        SELECT v.*, u.id as author_id, u.username as author_username, u.avatar as author_avatar
+        FROM video v
+        LEFT JOIN users u ON v.author_id = u.id
+        WHERE v.status = 'published'
+        ORDER BY v.create_at DESC
+        LIMIT #{i}
+    </select>
+    <select id="superGetVideoList" resultMap="VideoWithAuthorResultMap">
+        SELECT v.*, u.id as author_id, u.username as author_username, u.avatar as author_avatar
+        FROM video v
+        LEFT JOIN users u ON v.author_id = u.id
+        WHERE v.status = 'published'
+        <if test="keyword != null and keyword != ''">
+            AND (
+                v.title LIKE CONCAT('%', #{keyword}, '%')
+            )
+        </if>
+        <if test="status != null and status != ''">
+            AND v.status = #{status}
+        </if>
+        <choose>
+            <when test="category == 'latest'">
+                ORDER BY v.create_at DESC
+            </when>
+            <when test="category == 'views'">
+                ORDER BY v.view_count DESC
+            </when>
+            <when test="category == 'likes'">
+                ORDER BY v.like_count DESC
+            </when>
+            <otherwise>
+                ORDER BY v.create_at DESC
+            </otherwise>
+        </choose>
+    </select>
+
+</mapper>

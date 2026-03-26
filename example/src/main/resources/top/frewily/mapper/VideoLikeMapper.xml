@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="top.frewily.mapper.VideoLikeMapper">
+    <insert id="insertLike">
+        INSERT INTO likes (video_id, user_id, created_at)
+        VALUES (#{videoId}, #{userId}, FROM_UNIXTIME(#{likeTime}/1000))
+    </insert>
+    <delete id="deleteLike">
+        DELETE FROM likes
+        WHERE video_id = #{videoId}
+          AND user_id = #{userId}
+    </delete>
+
+
+    <select id="isLiked" resultType="java.lang.Boolean">
+        SELECT EXISTS(
+        SELECT *
+        FROM likes
+        WHERE video_id = #{videoId}
+          AND user_id = #{userId}
+        )
+    </select>
+</mapper>

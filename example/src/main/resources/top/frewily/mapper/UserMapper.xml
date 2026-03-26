@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="top.frewily.mapper.UserMapper">
+
+
+    <update id="updateUserInfo">
+        update users
+        <set>
+            <if test="username != null">
+                username = #{username},
+            </if>
+            <if test="email != null">
+                email = #{email},
+            </if>
+            <if test="avatar != null">
+                avatar = #{avatar},
+            </if>
+            <if test="description != null">
+                description = #{description},
+            </if>
+            <if test="videoCount != null">
+                video_count = #{videoCount},
+            </if>
+            <if test="followerCount != null">
+                follower_count = #{followerCount},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+    <update id="updatePassword">
+        update users
+        set password = #{newPassword}
+        where id = #{userId}
+    </update>
+    <update id="updateUser">
+        update users
+        <set>
+            <if test="userInfo.username != null">
+                username = #{userInfo.username},
+            </if>
+            <if test="userInfo.email != null">
+                email = #{userInfo.email},
+            </if>
+            <if test="userInfo.role != null">
+                role = #{userInfo.role},
+            </if>
+            <if test="userInfo.status != null">
+                status = #{userInfo.status},
+            </if>
+        </set>
+        where id = #{userId}
+    </update>
+    <update id="updateUserStatus">
+        update users
+        set status = #{status}
+        where id = #{userId}
+    </update>
+    <update id="updateUserRole">
+        update users
+        set role = #{role}
+        where id = #{userId}
+    </update>
+    <delete id="deleteUser">
+        delete from users where id = #{userId}
+    </delete>
+    <select id="CheckPassword" resultType="java.lang.String">
+        select password from users where id = #{userId}
+    </select>
+    <select id="count" resultType="java.lang.Object">
+        select count(*) from users
+    </select>
+    <select id="getRecentUsers" resultType="top.frewily.pojo.User">
+        select * from users order by created_at desc limit #{i}
+    </select>
+    <select id="getUsers" resultType="top.frewily.pojo.UserInfoVO">
+        select id, username, email, avatar, description, role, status, video_count, follower_count, created_at from users
+        <where>
+            <if test="keyword != null and keyword != ''">
+                and username like concat('%', #{keyword}, '%')
+            </if>
+            <if test="role != null and role != ''">
+                and role = #{role}
+            </if>
+            <if test="status != null and status != ''">
+                and status = #{status}
+            </if>
+        </where>
+    </select>
+    <select id="countUsers" resultType="java.lang.Integer">
+        select count(*) from users
+        <where>
+            <if test="keyword != null and keyword != ''">
+                and username like concat('%', #{keyword}, '%')
+            </if>
+            <if test="role != null and role != ''">
+                and role = #{role}
+            </if>
+            <if test="status != null and status != ''">
+                and status = #{status}
+            </if>
+        </where>
+    </select>
+
+</mapper>

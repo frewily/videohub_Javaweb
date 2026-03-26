@@ -1,0 +1,33 @@
+spring :
+  application:
+    name: examplename
+  server:
+    port: 8080
+  #数据库的连接信息
+  datasource:
+    url: jdbc:mysql://localhost:3306/video
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: root
+    password: 123456
+  servlet:
+    multipart:
+      #最大单个文件大小
+      max-file-size: 100MB
+      #最大总上传限制
+      max-request-size: 500MB
+
+#mybatis相关配置
+mybatis:
+  configuration:
+    #开启日志
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    #开启驼峰命名映射开关
+    map-underscore-to-camel-case: true
+
+#阿里云相关配置
+aliyun:
+  oss:
+    endpoint: https://oss-cn-beijing.aliyuncs.com
+    bucket-name: java-ai-2026-2-20
+    region: cn-beijing
+
